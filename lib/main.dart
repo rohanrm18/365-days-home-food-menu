@@ -7,6 +7,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'more_meals.dart';
+import 'marathi_names.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -203,7 +204,7 @@ class ReminderService {
     for (var i=1;i<=30;i++) {
       final date = DateTime(now.year,now.month,now.day).add(Duration(days:i));
       final menu = MenuPlanner.forDate(date);
-      final lines = menu.meals.map((m) => m.en + ': ' + m.ingredients.join(', ') + '. Prep: ' + m.prep).join('\n');
+      final lines = menu.meals.map((m) => m.name(AppStore.marathi) + ': ' + ingredientList(m.ingredients,AppStore.marathi) + (AppStore.marathi?'. तयारी: ':'. Prep: ') + prepText(m,AppStore.marathi)).join('\n');
       final reminderDate = date.subtract(const Duration(days:1));
       final when = tz.TZDateTime(tz.local,reminderDate.year,reminderDate.month,reminderDate.day,19);
       if (!when.isAfter(now)) { continue; }
@@ -367,8 +368,8 @@ class MealCard extends StatelessWidget {
       Text(meal.name(marathi),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold)),
       const SizedBox(height:10),
       MealPhoto(meal:meal,marathi:marathi),
-      const SizedBox(height:6),Text((marathi?'साहित्य: ':'Ingredients: ')+meal.ingredients.join(', ')),
-      Text((marathi?'आधीची तयारी: ':'Advance prep: ')+meal.prep),
+      const SizedBox(height:6),Text((marathi?'साहित्य: ':'Ingredients: ')+ingredientList(meal.ingredients,marathi)),
+      Text((marathi?'आधीची तयारी: ':'Advance prep: ')+prepText(meal,marathi)),
       const SizedBox(height:8),
       Row(children:[
         Expanded(child:Text(marathi?'या जेवणाला रेटिंग द्या':'Rate this meal',style:Theme.of(context).textTheme.labelLarge)),
@@ -546,7 +547,7 @@ class FestivalMenuCard extends StatelessWidget {
           children:[
             for(var i=0;i<festival.meals.length;i++) ListTile(
               title:Text((mr?['नाश्ता','दुपारचे जेवण','रात्रीचे जेवण'][i]:['Breakfast','Lunch','Dinner'][i])+' • '+festival.meals[i].name(mr)),
-              subtitle:Text((mr?'साहित्य: ':'Ingredients: ')+festival.meals[i].ingredients.join(', ')+'\n'+(mr?'आधीची तयारी: ':'Advance prep: ')+festival.meals[i].prep),
+              subtitle:Text((mr?'साहित्य: ':'Ingredients: ')+ingredientList(festival.meals[i].ingredients,mr)+'\n'+(mr?'आधीची तयारी: ':'Advance prep: ')+prepText(festival.meals[i],mr)),
               isThreeLine:true
             )
           ]
@@ -598,7 +599,7 @@ class _RecipesPageState extends State<RecipesPage> {
     };
     final visible=all.where((meal) {
       final favouriteMatch=!favouritesOnly||AppStore.favourites.contains(meal.en);
-      final searchMatch=query.isEmpty||meal.en.toLowerCase().contains(query)||meal.mr.toLowerCase().contains(query)||meal.ingredients.any((item)=>item.toLowerCase().contains(query));
+      final searchMatch=query.isEmpty||meal.en.toLowerCase().contains(query)||meal.mr.toLowerCase().contains(query)||meal.ingredients.any((item)=>item.toLowerCase().contains(query)||(ingredientMr[item]??'').contains(query));
       final categoryMatch=selectedCategory=='All'||
         (selectedCategory=='Breakfast'&&breakfasts.contains(meal))||
         (selectedCategory=='Lunch'&&lunches.contains(meal))||
@@ -642,7 +643,7 @@ class _RecipesPageState extends State<RecipesPage> {
       for(final meal in visible) Card(child:ExpansionTile(
         key:ValueKey(meal.en),
         title:Text(meal.name(mr)),
-        subtitle:Text(meal.ingredients.join(', ')+(ratedAverage.containsKey(meal.en)?' • ★ '+ratedAverage[meal.en]!.toStringAsFixed(1):'')),
+        subtitle:Text(ingredientList(meal.ingredients,mr)+(ratedAverage.containsKey(meal.en)?' • ★ '+ratedAverage[meal.en]!.toStringAsFixed(1):'')),
         trailing:IconButton(
           tooltip:mr?'आवडते बदला':'Toggle favourite',
           icon:Icon(AppStore.favourites.contains(meal.en)?Icons.favorite:Icons.favorite_border,color:AppStore.favourites.contains(meal.en)?Colors.red:null),
@@ -651,14 +652,19 @@ class _RecipesPageState extends State<RecipesPage> {
         children:[
           Padding(padding:const EdgeInsets.fromLTRB(12,8,12,4),child:MealPhoto(meal:meal,marathi:mr)),
           Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:6),child:Text(mr?'वेळ: अंदाजे ३०–४५ मिनिटे • प्रमाण: '+AppStore.householdSize.toString()+' जण':'Cooking time: approx. 30–45 min • Serves: '+AppStore.householdSize.toString(),style:Theme.of(context).textTheme.bodySmall)),
-          ListTile(title:Text(mr?'साहित्याचे अंदाजे प्रमाण':'Estimated ingredient quantities'),subtitle:Text(meal.ingredients.map((item)=>item+' — '+groceryEstimate(item,1,AppStore.householdSize)).join('\n'))),
-          ListTile(title:Text(mr?'आधीची तयारी':'Preparation'),subtitle:Text(meal.prep)),
+          ListTile(title:Text(mr?'साहित्याचे अंदाजे प्रमाण':'Estimated ingredient quantities'),subtitle:Text(meal.ingredients.map((item)=>ingredientName(item,mr)+' — '+groceryEstimateL(item,1,AppStore.householdSize,mr)).join('\n'))),
+          ListTile(title:Text(mr?'आधीची तयारी':'Preparation'),subtitle:Text(prepText(meal,mr))),
           Padding(padding:const EdgeInsets.fromLTRB(16,8,16,4),child:Text(mr?'कृती — क्रमवार':'Step-by-step cooking instructions',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.bold))),
           for(final entry in recipeSteps(meal,mr).asMap().entries) ListTile(dense:true,leading:CircleAvatar(radius:14,child:Text('${entry.key+1}')),title:Text(entry.value))
         ]))
     ]);
   }
 }
+String groceryEstimateL(String item, int uses, int people, bool mr) {
+  final text = groceryEstimate(item, uses, people);
+  return mr ? localizeQuantity(text) : text;
+}
+
 String groceryEstimate(String item, int uses, [int people = 4]) {
   const estimates = <String, String>{
     'Poha':'300 g', 'Rava':'250 g', 'Bhajani flour':'300 g', 'Idli batter':'500 g',
@@ -737,15 +743,15 @@ class _GroceryPageState extends State<GroceryPage> {
         Row(children:[const Icon(Icons.inventory_2_outlined),const SizedBox(width:8),Expanded(child:Text(mr?'घरी उपलब्ध':'Already at home',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold))),Text('${available.length}')]),
         const SizedBox(height:6),
         if(available.isEmpty) Text(mr?'अजून कोणतीही वस्तू उपलब्ध म्हणून चिन्हांकित नाही.':'No items marked as available yet.'),
-        for(final item in available) CheckboxListTile(dense:true,value:true,title:Text(item),subtitle:Text(groceryEstimate(item,uses[item]??1,people)),onChanged:(v) async {final next=AppStore.checkedGroceries;next.remove(scope+item);await AppStore.setChecked(next);setState((){});},controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero)
+        for(final item in available) CheckboxListTile(dense:true,value:true,title:Text(ingredientName(item,mr)),subtitle:Text(groceryEstimateL(item,uses[item]??1,people,mr)),onChanged:(v) async {final next=AppStore.checkedGroceries;next.remove(scope+item);await AppStore.setChecked(next);setState((){});},controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero)
       ]))),
       Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[const Icon(Icons.shopping_cart_outlined),const SizedBox(width:8),Expanded(child:Text(mr?'खरेदी करायचे':'Need to buy',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold))),Text('${needed.length}')]),
         const SizedBox(height:6),
         if(needed.isEmpty) Text(mr?'सर्व वस्तू उपलब्ध आहेत.':'Everything is marked as available.'),
-        for(final item in needed) CheckboxListTile(dense:true,value:false,title:Text(item),subtitle:Text(groceryEstimate(item,uses[item]??1,people)),onChanged:(v) async {final next=AppStore.checkedGroceries;next.add(scope+item);await AppStore.setChecked(next);setState((){});},controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero)
+        for(final item in needed) CheckboxListTile(dense:true,value:false,title:Text(ingredientName(item,mr)),subtitle:Text(groceryEstimateL(item,uses[item]??1,people,mr)),onChanged:(v) async {final next=AppStore.checkedGroceries;next.add(scope+item);await AppStore.setChecked(next);setState((){});},controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero)
       ]))),
-      OutlinedButton.icon(onPressed:() async {final lines=<String>[mr?'आठवड्याची खरेदी यादी':'Weekly grocery list',dateText(weekStart)+' – '+dateText(weekEnd),mr?'कुटुंब: '+people.toString()+' जण':'Family: '+people.toString()+' people','',mr?'खरेदी करायचे':'Need to buy',...needed.map((x)=>'☐ '+x+' — '+groceryEstimate(x,uses[x]??1,people)),'',mr?'घरी उपलब्ध':'Already at home',...available.map((x)=>'☑ '+x+' — '+groceryEstimate(x,uses[x]??1,people))];await Clipboard.setData(ClipboardData(text:lines.join('\n')));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(mr?'खरेदी यादी कॉपी झाली':'Grocery list copied')));},icon:const Icon(Icons.copy),label:Text(mr?'खरेदी यादी कॉपी करा':'Copy grocery list')),
+      OutlinedButton.icon(onPressed:() async {final lines=<String>[mr?'आठवड्याची खरेदी यादी':'Weekly grocery list',dateText(weekStart)+' – '+dateText(weekEnd),mr?'कुटुंब: '+people.toString()+' जण':'Family: '+people.toString()+' people','',mr?'खरेदी करायचे':'Need to buy',...needed.map((x)=>'☐ '+ingredientName(x,mr)+' — '+groceryEstimateL(x,uses[x]??1,people,mr)),'',mr?'घरी उपलब्ध':'Already at home',...available.map((x)=>'☑ '+ingredientName(x,mr)+' — '+groceryEstimateL(x,uses[x]??1,people,mr))];await Clipboard.setData(ClipboardData(text:lines.join('\n')));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(mr?'खरेदी यादी कॉपी झाली':'Grocery list copied')));},icon:const Icon(Icons.copy),label:Text(mr?'खरेदी यादी कॉपी करा':'Copy grocery list')),
       OutlinedButton.icon(onPressed:() async {final next=AppStore.checkedGroceries..removeWhere((x)=>x.startsWith(scope));await AppStore.setChecked(next);setState((){});},icon:const Icon(Icons.refresh),label:Text(mr?'या आठवड्याची यादी रीसेट करा':'Reset this week’s checklist'))
     ]);
   }
@@ -782,7 +788,7 @@ class _PreparationPageState extends State<PreparationPage> {
         Card(child:Padding(padding:const EdgeInsets.all(8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Padding(padding:const EdgeInsets.all(8),child:Text((mr?['सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार','रविवार'][day.weekday-1]:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][day.weekday-1])+' • '+day.day.toString()+'/'+day.month.toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.bold))),
           for(var i=0;i<3;i++)
-            CheckboxListTile(dense:true,controlAffinity:ListTileControlAffinity.leading,contentPadding:const EdgeInsets.symmetric(horizontal:8),value:saved.contains(keyFor(day,i)),title:Text((mr?['नाश्ता','दुपारचे जेवण','रात्रीचे जेवण'][i]:['Breakfast','Lunch','Dinner'][i])+' — '+MenuPlanner.forDate(day).meals[i].name(mr)),subtitle:Text(MenuPlanner.forDate(day).meals[i].prep),onChanged:(v)=>toggle(keyFor(day,i),v??false))
+            CheckboxListTile(dense:true,controlAffinity:ListTileControlAffinity.leading,contentPadding:const EdgeInsets.symmetric(horizontal:8),value:saved.contains(keyFor(day,i)),title:Text((mr?['नाश्ता','दुपारचे जेवण','रात्रीचे जेवण'][i]:['Breakfast','Lunch','Dinner'][i])+' — '+MenuPlanner.forDate(day).meals[i].name(mr)),subtitle:Text(prepText(MenuPlanner.forDate(day).meals[i],mr)),onChanged:(v)=>toggle(keyFor(day,i),v??false))
         ])))
       ],
       OutlinedButton.icon(onPressed:() async {final next=AppStore.checkedGroceries..removeWhere((x)=>x.startsWith('prep:'));await AppStore.setChecked(next);if(mounted)setState((){});},icon:const Icon(Icons.restart_alt),label:Text(mr?'तयारीची खूण रीसेट करा':'Reset prep checklist'))
