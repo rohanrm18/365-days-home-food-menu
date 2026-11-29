@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_food_menu/main.dart';
+import 'package:home_food_menu/backup.dart';
 
 void main() {
   test('Monday, Thursday and Saturday are strict vegetarian days', () {
@@ -137,5 +138,19 @@ void main() {
     for (final meal in [...vegLunches, ...vegDinners, ...breakfasts, ...snacks]) {
       expect(hasNonVeg(meal), isFalse, reason: meal.en);
     }
+  });
+  test('backup round-trips and rejects bad text', () {
+    final text = encodeBackup(const BackupData(favourites: ['Poha', 'Dosa'], ratings: {'2026-11-29:lunch': 4}, overrides: '{"a":"b"}', householdSize: 5, marathi: true, reminders: false));
+    final back = decodeBackup(text)!;
+    expect(back.favourites, ['Poha', 'Dosa']);
+    expect(back.ratings['2026-11-29:lunch'], 4);
+    expect(back.overrides, '{"a":"b"}');
+    expect(back.householdSize, 5);
+    expect(back.marathi, isTrue);
+    expect(back.reminders, isFalse);
+    expect(decodeBackup('hello'), isNull);
+    expect(decodeBackup('{"app":"other","version":1}'), isNull);
+    expect(decodeBackup('{"app":"home-food-menu-backup","version":1,"favourites":[],"ratings":{"x":9},"household_size":4}'), isNull);
+    expect(decodeBackup('{"app":"home-food-menu-backup","version":1,"favourites":[],"ratings":{},"household_size":99}')!.householdSize, 12);
   });
 }
