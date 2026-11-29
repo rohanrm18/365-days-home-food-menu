@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_food_menu/main.dart';
 import 'package:home_food_menu/marathi_names.dart';
+import 'package:home_food_menu/festivals.dart';
 
 void main() {
   test('Monday, Thursday and Saturday are strict vegetarian days', () {
@@ -155,5 +156,27 @@ void main() {
     expect(localizeQuantity('500 g'), '500 ग्रॅम');
     expect(ingredientName('Onion', true), 'कांदा');
     expect(ingredientName('Onion', false), 'Onion');
+  });
+  test('festival dishes have their own steps in both languages', () {
+    for (final f in festivalMenus) {
+      for (final meal in f.meals) {
+        expect(festivalStepsEn.containsKey(meal.en), isTrue, reason: 'EN steps for ${meal.en}');
+        expect(festivalStepsMr.containsKey(meal.en), isTrue, reason: 'MR steps for ${meal.en}');
+        expect(recipeSteps(meal, false), festivalStepsEn[meal.en]);
+        expect(recipeSteps(meal, true), festivalStepsMr[meal.en]);
+      }
+    }
+  });
+
+  test('festivals are linked to calendar dates', () {
+    expect(festivalOn(DateTime(2027, 9, 4))?.en, 'Ganesh Chaturthi');
+    expect(festivalOn(DateTime(2026, 12, 25))?.en, 'Christmas');
+    expect(festivalOn(DateTime(2027, 6, 1)), isNull);
+    final next = nextFestival(DateTime(2026, 11, 29));
+    expect(next?.festival.en, 'Christmas');
+    expect(next?.daysAway, 26);
+    for (final f in festivalMenus) {
+      expect(festivalDates.containsKey(f.en), isTrue, reason: f.en);
+    }
   });
 }

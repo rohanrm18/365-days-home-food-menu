@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'more_meals.dart';
 import 'marathi_names.dart';
+import 'festivals.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -233,6 +234,7 @@ class HomePage extends StatelessWidget {
   const HomePage({super.key,required this.date,required this.onDate,required this.onChanged});
   @override Widget build(BuildContext context) {
     final mr=AppStore.marathi; final menu=MenuPlanner.forDate(date);
+    final fest=festivalOn(date); final upcoming=nextFestival(date);
     final prepKeys=List.generate(3,(i)=>'prep:${date.year}-${date.month}-${date.day}:$i');
     final prepDone=prepKeys.where((k)=>AppStore.checkedGroceries.contains(k)).length;
     final dateLabel=date.day.toString()+'/'+date.month.toString()+'/'+date.year.toString();
@@ -274,6 +276,8 @@ class HomePage extends StatelessWidget {
       ]))),
       Card(child:ListTile(leading:const Icon(Icons.event),title:Text(date.day.toString()+'/'+date.month.toString()+'/'+date.year.toString()),subtitle:Text(menu.strictVeg?(mr?'कडक शाकाहारी दिवस':'Strict vegetarian day'):(mr?'शाकाहारी आणि मांसाहारी पर्याय':'Vegetarian and non-vegetarian options')),trailing:const Icon(Icons.calendar_month))),
       const SizedBox(height:8),
+      if(fest!=null) Card(color:Theme.of(context).colorScheme.tertiaryContainer,child:ListTile(leading:const Icon(Icons.celebration),title:Text((mr?fest.mr:fest.en)+(mr?' — आज सण आहे':' — festival today')),subtitle:Text((mr?'खास सणाचा मेनू खाली "सण आणि खास दिवसांचे मेनू" मध्ये पहा.':'See the special festival menu and recipes under "Festival and special-day menus" below.')))),
+      if(fest==null&&upcoming!=null) Card(child:ListTile(leading:const Icon(Icons.event_available),title:Text((mr?'पुढचा सण: ':'Next festival: ')+(mr?upcoming.festival.mr:upcoming.festival.en)),subtitle:Text(upcoming.date.day.toString()+'/'+upcoming.date.month.toString()+'/'+upcoming.date.year.toString()+' • '+(mr?upcoming.daysAway.toString()+' दिवसांनी':'in '+upcoming.daysAway.toString()+' days')))),
       MealCard(title:mr?'नाश्ता':'Breakfast',meal:menu.breakfast,marathi:mr,date:date,slot:'breakfast',onChanged:onChanged,onReplace:() async { await MenuPlanner.replaceMeal(date,'breakfast'); onChanged(); }),
       MealCard(title:mr?'दुपारचे जेवण':'Lunch',meal:menu.lunch,marathi:mr,date:date,slot:'lunch',onChanged:onChanged,onReplace:() async { await MenuPlanner.replaceMeal(date,'lunch'); onChanged(); }),
       MealCard(title:mr?'रात्रीचे जेवण':'Dinner',meal:menu.dinner,marathi:mr,date:date,slot:'dinner',onChanged:onChanged,onReplace:() async { await MenuPlanner.replaceMeal(date,'dinner'); onChanged(); }),
@@ -485,7 +489,7 @@ const Map<String, List<String>> _stepsMr = {
   'Vegetable cutlet':['बटाटा, गाजर व मटार मऊ उकडून निथळा आणि कुस्करा.','मसाले, मीठ व कोथिंबीर मिसळा; मिश्रण ओले असल्यास थोडा ब्रेडक्रम्ब घाला.','चपटे कटलेट करून ब्रेडक्रम्बमध्ये घोळवा.','थोड्या तेलात दोन्ही बाजूंनी सोनेरी होईपर्यंत भाजा/शॅलो फ्राय करा.','गरम चटणीसोबत वाढा.'],
 };
 List<String> recipeSteps(Meal meal, bool marathi) =>
-    (marathi ? (_stepsMr[meal.en] ?? extraStepsMr[meal.en]) : (_stepsEn[meal.en] ?? extraStepsEn[meal.en])) ??
+    (marathi ? (_stepsMr[meal.en] ?? extraStepsMr[meal.en] ?? festivalStepsMr[meal.en]) : (_stepsEn[meal.en] ?? extraStepsEn[meal.en] ?? festivalStepsEn[meal.en])) ??
     (marathi ? ['सर्व साहित्य स्वच्छ करून मोजून घ्या.','कांदा व मसाले परतून मुख्य साहित्य घाला.','आवश्यकतेनुसार पाणी घालून पूर्ण शिजवा.','मीठ व मसाले चवीनुसार समायोजित करा.','गरम वाढा.'] :
     ['Wash and measure all ingredients.','Sauté onion and spices, then add the main ingredients.','Add water as needed and cook until fully done.','Adjust salt and seasoning to taste.','Serve hot.']);
 
@@ -548,7 +552,9 @@ class FestivalMenuCard extends StatelessWidget {
             for(var i=0;i<festival.meals.length;i++) ListTile(
               title:Text((mr?['नाश्ता','दुपारचे जेवण','रात्रीचे जेवण'][i]:['Breakfast','Lunch','Dinner'][i])+' • '+festival.meals[i].name(mr)),
               subtitle:Text((mr?'साहित्य: ':'Ingredients: ')+ingredientList(festival.meals[i].ingredients,mr)+'\n'+(mr?'आधीची तयारी: ':'Advance prep: ')+prepText(festival.meals[i],mr)),
-              isThreeLine:true
+              isThreeLine:true,
+              trailing:const Icon(Icons.menu_book_outlined),
+              onTap:()=>showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:Text(festival.meals[i].name(mr)),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[for(final e in recipeSteps(festival.meals[i],mr).asMap().entries) Padding(padding:const EdgeInsets.only(bottom:8),child:Text('${e.key+1}. ${e.value}'))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(mr?'बंद करा':'Close'))]))
             )
           ]
         )
