@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:home_food_menu/main.dart';
+import 'package:home_food_menu/marathi_names.dart';
 
 void main() {
   test('Monday, Thursday and Saturday are strict vegetarian days', () {
@@ -137,5 +138,22 @@ void main() {
     for (final meal in [...vegLunches, ...vegDinners, ...breakfasts, ...snacks]) {
       expect(hasNonVeg(meal), isFalse, reason: meal.en);
     }
+  });
+  test('every ingredient and every dish has Marathi text', () {
+    final dishes = <Meal>[...breakfasts, ...lunches, ...dinners, ...snacks, for (final f in festivalMenus) ...f.meals];
+    for (final meal in dishes) {
+      expect(prepMr.containsKey(meal.en), isTrue, reason: 'Marathi prep for ${meal.en}');
+      for (final item in meal.ingredients) {
+        expect(ingredientMr.containsKey(item), isTrue, reason: 'Marathi name for $item');
+      }
+    }
+  });
+
+  test('quantities are localised for Marathi', () {
+    expect(localizeQuantity('2 tbsp'), contains('मोठा चमचा'));
+    expect(localizeQuantity('small quantity; adjust to taste'), 'थोडे प्रमाण; चवीनुसार');
+    expect(localizeQuantity('500 g'), '500 ग्रॅम');
+    expect(ingredientName('Onion', true), 'कांदा');
+    expect(ingredientName('Onion', false), 'Onion');
   });
 }
