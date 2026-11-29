@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'backup.dart';
 
 import 'more_meals.dart';
 
@@ -180,6 +181,19 @@ class AppStore {
   }
   static List<String> get favourites => prefs.getStringList('favourites') ?? [];
   static Future<void> saveMealOverrides(String value) async { await prefs.setString('meal_overrides', value); }
+  static String exportBackup() => encodeBackup(BackupData(favourites:favourites,ratings:mealRatings,overrides:prefs.getString('meal_overrides')??'',householdSize:householdSize,marathi:marathi,reminders:reminders));
+  static Future<bool> importBackup(String text) async {
+    final data=decodeBackup(text);
+    if(data==null) return false;
+    await prefs.setStringList('favourites',data.favourites);
+    await prefs.setString('meal_ratings',jsonEncode(data.ratings));
+    await prefs.setString('meal_overrides',data.overrides);
+    MenuPlanner.loadOverrides(data.overrides);
+    await setHouseholdSize(data.householdSize);
+    await setMarathi(data.marathi);
+    await setReminders(data.reminders);
+    return true;
+  }
   static Future<void> toggleFavourite(String key) async {
     final list = favourites;
     if (list.contains(key)) { list.remove(key); } else { list.add(key); }
@@ -936,6 +950,15 @@ class _SettingsPageState extends State<SettingsPage> {
       const WeeklyRatingReport(),
       const MonthlyRatingReport(),
       const Divider(),
+      ListTile(leading:const Icon(Icons.backup_outlined),title:Text(mr?'बॅकअप कॉपी करा':'Back up favourites and ratings'),subtitle:Text(mr?'आवडते, रेटिंग व सेटिंग्ज कॉपी होतील; कुठेतरी सुरक्षित पेस्ट करून ठेवा.':'Copies favourites, ratings and settings as text; paste it somewhere safe (Notes, WhatsApp to yourself).'),onTap:() async {await Clipboard.setData(ClipboardData(text:AppStore.exportBackup()));if(context.mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(mr?'बॅकअप कॉपी झाला.':'Backup copied.')));}}),
+      ListTile(leading:const Icon(Icons.restore),title:Text(mr?'बॅकअपमधून पुनर्संचयित करा':'Restore from backup'),subtitle:Text(mr?'पूर्वी कॉपी केलेला बॅकअप येथे पेस्ट करा.':'Paste a backup you copied earlier.'),onTap:() async {
+        final ctrl=TextEditingController();
+        final text=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:Text(mr?'बॅकअप पेस्ट करा':'Paste backup'),content:TextField(controller:ctrl,maxLines:6,decoration:const InputDecoration(border:OutlineInputBorder())),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(mr?'रद्द':'Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,ctrl.text),child:Text(mr?'पुनर्संचयित करा':'Restore'))]));
+        if(text==null||text.trim().isEmpty) return;
+        final ok=await AppStore.importBackup(text);
+        widget.onChanged();
+        if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ok?(mr?'बॅकअप पुनर्संचयित झाला.':'Backup restored.'):(mr?'हा वैध बॅकअप नाही.':'That is not a valid backup.'))));}
+      }),
       ListTile(title:Text(mr?'कुटुंबातील सदस्य':'Household size'),subtitle:Text(mr?'${AppStore.householdSize} सदस्य':'${AppStore.householdSize} people'),trailing:DropdownButton<int>(value:AppStore.householdSize,items:List.generate(12,(i)=>DropdownMenuItem<int>(value:i+1,child:Text('${i+1}'))),onChanged:(v) async {if(v==null)return;await AppStore.setHouseholdSize(v);setState((){});widget.onChanged();})),
       ListTile(title:Text(mr?'शाकाहारी नियम':'Strict vegetarian days'),subtitle:Text(mr?'सोमवार, गुरुवार, शनिवार':'Monday, Thursday, Saturday — no meat, fish, or eggs')),
       ListTile(title:Text(mr?'मेनूची माहिती':'Menu data note'),subtitle:Text(mr?'आता अधिक पाककृतींचा संच तारखेनुसार बदलतो. तरीही ३६५ दिवसांचे सर्व १,०९५ जेवण स्लॉट स्वतंत्रपणे तयार केलेले नाहीत.':'The menu now has a larger rotating recipe bank. It is not yet 1,095 individually curated meal slots; more recipes and verified quantities are still being added.')),
