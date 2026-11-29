@@ -2,6 +2,46 @@
 
 The app shows a real photo for a dish when a file with the name below exists in `assets/meals/` (`.jpg` or `.png`). Dishes without a file show a coloured tile, so you can add photos a few at a time.
 
+## Start here: the first 33 photos
+
+If you do not want to do all 109 at once, begin with these. They are the most recognisable dishes, so the photo makes the biggest difference in the app. Everything else keeps its coloured tile until you add more.
+
+| # | Dish | File name |
+|---|---|---|
+| 1 | Poha | `poha.jpg` |
+| 2 | Upma | `upma.jpg` |
+| 3 | Thalipeeth | `thalipeeth.jpg` |
+| 4 | Idli and chutney | `idli_and_chutney.jpg` |
+| 5 | Sabudana khichdi | `sabudana_khichdi.jpg` |
+| 6 | Dosa | `dosa.jpg` |
+| 7 | Misal pav (mild) | `misal_pav_mild.jpg` |
+| 8 | Methi thepla | `methi_thepla.jpg` |
+| 9 | Pav bhaji | `pav_bhaji.jpg` |
+| 10 | Batata vada | `batata_vada.jpg` |
+| 11 | Samosa | `samosa.jpg` |
+| 12 | Dhokla | `dhokla.jpg` |
+| 13 | Kanda bhaji | `kanda_bhaji.jpg` |
+| 14 | Sabudana vada | `sabudana_vada.jpg` |
+| 15 | Bhel puri | `bhel_puri.jpg` |
+| 16 | Pithla-bhakri | `pithla_bhakri.jpg` |
+| 17 | Zunka-bhakri | `zunka_bhakri.jpg` |
+| 18 | Vangi bharit and bhakri | `vangi_bharit_and_bhakri.jpg` |
+| 19 | Matki usal and rice | `matki_usal_and_rice.jpg` |
+| 20 | Rajma masala and rice | `rajma_masala_and_rice.jpg` |
+| 21 | Chole and chapati | `chole_and_chapati.jpg` |
+| 22 | Palak paneer and jeera rice | `palak_paneer_and_jeera_rice.jpg` |
+| 23 | Paneer masala and chapati | `paneer_masala_and_chapati.jpg` |
+| 24 | Vegetable pulao and raita | `vegetable_pulao_and_raita.jpg` |
+| 25 | Masale bhaat and raita | `masale_bhaat_and_raita.jpg` |
+| 26 | Chicken curry, rice and salad | `chicken_curry_rice_and_salad.jpg` |
+| 27 | Egg curry and chapati | `egg_curry_and_chapati.jpg` |
+| 28 | Fish curry and rice | `fish_curry_and_rice.jpg` |
+| 29 | Mutton curry and bhakri | `mutton_curry_and_bhakri.jpg` |
+| 30 | Mutton biryani and raita | `mutton_biryani_and_raita.jpg` |
+| 31 | Chicken biryani and raita | `chicken_biryani_and_raita.jpg` |
+| 32 | Puran poli | `puran_poli.jpg` |
+| 33 | Ukadiche modak | `ukadiche_modak.jpg` |
+
 ## How to get free photos
 
 1. **Free AI image tools** (for example Bing Image Creator, Google Gemini or ChatGPT free plans): paste the prompt from the table, download the picture and rename it to the file name.
